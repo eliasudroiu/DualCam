@@ -58,6 +58,8 @@ final class CameraManager: NSObject, ObservableObject {
     private var writerStarted = false
     private var dualRecordingRequested = false
     private var lastVideoTime = CMTime.zero
+    private var latestBackBuffer: CVPixelBuffer?
+    private var latestFrontBuffer: CVPixelBuffer?
 
     override init() {
         super.init()
