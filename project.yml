@@ -1,0 +1,30 @@
+
+name: DualCam
+
+options:
+  bundleIdPrefix: com.dualcam
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1"
+    INFOPLIST_KEY_CFBundleDisplayName: DualCam
+    INFOPLIST_KEY_NSCameraUsageDescription: DualCam needs camera access to take photos and videos.
+    INFOPLIST_KEY_NSMicrophoneUsageDescription: DualCam needs microphone access to record videos.
+    INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: DualCam saves your photos and videos to your library.
+    INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+
+targets:
+  DualCam:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dualcam.ios
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
