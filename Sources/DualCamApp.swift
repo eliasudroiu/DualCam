@@ -530,20 +530,7 @@ extension CameraManager: AVCaptureVideoDataOutputSampleBufferDelegate, AVCapture
         }
     }
 
-    private var latestBackBuffer: CVPixelBuffer? {
-        get { objc_getAssociatedObject(self, &AssociatedKeys.back) as? CVPixelBuffer }
-        set { objc_setAssociatedObject(self, &AssociatedKeys.back, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
-    }
-    private var latestFrontBuffer: CVPixelBuffer? {
-        get { objc_getAssociatedObject(self, &AssociatedKeys.front) as? CVPixelBuffer }
-        set { objc_setAssociatedObject(self, &AssociatedKeys.front, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC) }
-    }
-}
 
-private enum AssociatedKeys {
-    static var back = "dualcam.latest.back"
-    static var front = "dualcam.latest.front"
-}
 
 struct CameraPreview: UIViewRepresentable {
     let previewLayer: AVCaptureVideoPreviewLayer
