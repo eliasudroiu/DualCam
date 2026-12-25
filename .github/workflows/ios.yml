@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: xcode-26
 
     steps:
       - name: Get source code
