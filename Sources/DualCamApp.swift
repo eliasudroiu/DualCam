@@ -564,99 +564,179 @@ final class PreviewContainer: UIView {
 
 struct CameraView: View {
     @StateObject private var camera = CameraManager()
+    @State private var selectedZoom: CGFloat = 1
+    @State private var showControls = true
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            if camera.authorized {
-                CameraPreview(previewLayer: camera.mode == .dual ? camera.backPreviewLayer : camera.singlePreviewLayer)
-                    .ignoresSafeArea()
-                if camera.mode == .dual {
-                    VStack {
-                        HStack {
-                            Spacer()
-                            CameraPreview(previewLayer: camera.frontPreviewLayer)
-                                .frame(width: 116, height: 158)
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.9), lineWidth: 2))
-                                .padding(.trailing, 18)
-                                .padding(.top, 76)
-                        }
-                        Spacer()
-                    }
-                }
-            } else {
-                Text(camera.statusMessage)
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .padding()
-            }
+        GeometryReader { geometry in
+            ZStack {
+                Color.black.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                topBar
-                Spacer()
-                if !camera.statusMessage.isEmpty && camera.authorized {
-                    Text(camera.statusMessage)
-                        .font(.footnote.weight(.semibold))
+                if camera.authorized {
+                    CameraPreview(previewLayer: camera.mode == .dual ? camera.backPreviewLayer : camera.singlePreviewLayer)
+                        .ignoresSafeArea()
+
+                    if camera.mode == .dual {
+                        VStack {
+                            HStack {
+                                Spacer()
+                                CameraPreview(previewLayer: camera.frontPreviewLayer)
+                                    .frame(width: min(geometry.size.width * 0.29, 128),
+                                           height: min(geometry.size.width * 0.39, 174))
+                                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                            .stroke(.white.opacity(0.9), lineWidth: 1.5)
+                                    }
+                                    .shadow(color: .black.opacity(0.35), radius: 14, y: 5)
+                                    .padding(.trailing, 18)
+                                    .padding(.top, 76)
+                            }
+                            Spacer()
+                        }
+                    }
+                } else {
+                    ContentUnavailableView("Camera Access Needed",
+                                           systemImage: "camera.fill",
+                                           description: Text(camera.statusMessage))
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(.black.opacity(0.65), in: Capsule())
-                        .padding(.bottom, 12)
                 }
-                modePicker
-                controls
+
+                VStack(spacing: 0) {
+                    topBar
+                    Spacer(minLength: 20)
+
+                    if !camera.statusMessage.isEmpty && camera.authorized {
+                        Text(camera.statusMessage)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 15)
+                            .padding(.vertical, 9)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .padding(.bottom, 14)
+                    }
+
+                    zoomPicker
+                    modePicker
+                    shutterPanel
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.black)
         }
         .statusBarHidden()
+        .preferredColorScheme(.dark)
     }
 
     private var topBar: some View {
-        HStack {
-            Button { camera.toggleFlash() } label: {
-                Image(systemName: camera.flashEnabled ? "bolt.fill" : "bolt.slash")
-                    .font(.system(size: 19, weight: .medium))
-                    .foregroundStyle(camera.flashEnabled ? .yellow : .white)
-                    .frame(width: 44, height: 44)
+        HStack(spacing: 0) {
+            cameraTool(icon: camera.flashEnabled ? "bolt.fill" : "bolt.slash",
+                       active: camera.flashEnabled) {
+                camera.toggleFlash()
             }
             Spacer()
-            Text("DUALCAM")
-                .font(.system(size: 15, weight: .bold, design: .rounded))
-                .tracking(3)
-                .foregroundStyle(.white)
-            Spacer()
-            Button { camera.switchCamera() } label: {
-                Image(systemName: "arrow.triangle.2.circlepath.camera")
-                    .font(.system(size: 20, weight: .medium))
+            HStack(spacing: 7) {
+                Image(systemName: "circle.hexagongrid.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.9))
+                Text("DUALCAM")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .tracking(2.2)
                     .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
+            }
+            Spacer()
+            cameraTool(icon: "arrow.triangle.2.circlepath.camera") {
+                camera.switchCamera()
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 8)
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 12)
+        .background(LinearGradient(colors: [.black.opacity(0.55), .clear],
+                                   startPoint: .top, endPoint: .bottom))
+    }
+
+    private func cameraTool(icon: String, active: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(active ? .yellow : .white)
+                .frame(width: 42, height: 42)
+                .background(.black.opacity(0.22), in: Circle())
+                .overlay(Circle().stroke(.white.opacity(0.12), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var zoomPicker: some View {
+        HStack(spacing: 5) {
+            zoomButton("0.5×", value: 0.5)
+            zoomButton("1×", value: 1)
+            zoomButton("2×", value: 2)
+            zoomButton("3×", value: 3)
+        }
+        .padding(5)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 1))
+        .padding(.bottom, 18)
+    }
+
+    private func zoomButton(_ title: String, value: CGFloat) -> some View {
+        Button {
+            selectedZoom = value
+            camera.setZoom(value)
+        } label: {
+            Text(title)
+                .font(.system(size: selectedZoom == value ? 14 : 12,
+                              weight: selectedZoom == value ? .bold : .medium,
+                              design: .rounded))
+                .foregroundStyle(selectedZoom == value ? .black : .white)
+                .frame(width: 48, height: 34)
+                .background {
+                    if selectedZoom == value {
+                        Circle().fill(.yellow).frame(width: 38, height: 38)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
     }
 
     private var modePicker: some View {
-        HStack(spacing: 28) {
+        HStack(spacing: 0) {
             ForEach(CameraMode.allCases) { mode in
-                Button { camera.setMode(mode) } label: {
+                Button {
+                    camera.setMode(mode)
+                } label: {
                     Text(mode.rawValue)
                         .font(.system(size: 12, weight: .bold))
-                        .tracking(1)
-                        .foregroundStyle(camera.mode == mode ? .yellow : .white.opacity(0.8))
+                        .tracking(1.1)
+                        .foregroundStyle(camera.mode == mode ? .yellow : .white.opacity(0.72))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
         }
-        .padding(.bottom, 24)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 17)
     }
 
-    private var controls: some View {
-        HStack {
-            Button { camera.setZoom(1) } label: {
-                Text("1×").font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white).frame(width: 54, height: 54)
+    private var shutterPanel: some View {
+        HStack(alignment: .center) {
+            Button {} label: {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(.white.opacity(0.14))
+                        .frame(width: 48, height: 48)
+                    Image(systemName: "photo.on.rectangle")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.9))
+                }
             }
-            Spacer()
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
+
             Button {
                 if camera.mode == .photo {
                     camera.takePhoto()
@@ -665,20 +745,39 @@ struct CameraView: View {
                 }
             } label: {
                 ZStack {
-                    Circle().fill(camera.isRecording ? .red : .white).frame(width: 68, height: 68)
-                    Circle().stroke(.white, lineWidth: 4).frame(width: 82, height: 82)
-                    if camera.isRecording {
-                        RoundedRectangle(cornerRadius: 5).fill(.white).frame(width: 23, height: 23)
-                    }
+                    Circle()
+                        .stroke(.white, lineWidth: 4)
+                        .frame(width: 82, height: 82)
+                    Circle()
+                        .fill(camera.isRecording ? .red : .white)
+                        .frame(width: camera.isRecording ? 31 : 66,
+                               height: camera.isRecording ? 31 : 66)
+                        .clipShape(RoundedRectangle(cornerRadius: camera.isRecording ? 7 : 40,
+                                                    style: .continuous))
+                }
+                .frame(width: 88, height: 88)
+                .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
+
+            Button { camera.switchCamera() } label: {
+                ZStack {
+                    Circle()
+                        .fill(.white.opacity(0.14))
+                        .frame(width: 48, height: 48)
+                    Image(systemName: "camera.rotate")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.9))
                 }
             }
-            Spacer()
-            Button { camera.setZoom(2) } label: {
-                Text("2×").font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white).frame(width: 54, height: 54)
-            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 34)
-        .padding(.bottom, 34)
+        .padding(.horizontal, 24)
+        .padding(.top, 7)
+        .padding(.bottom, 30)
+        .background(LinearGradient(colors: [.clear, .black.opacity(0.78)],
+                                   startPoint: .top, endPoint: .bottom))
     }
 }
